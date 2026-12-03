@@ -26,17 +26,30 @@ jobs:
 
       - name: APK yig'ish (Debug)
         run: |
-          ZIP_FILE=$(find . -maxdepth 2 -name "*.zip" | head -n 1)
-          if [ -n "$ZIP_FILE" ]; then
-            unzip -o "$ZIP_FILE"
+          ARC_FILE=$(find . -maxdepth 2 \( -name "*.zip" -o -name "*.rar" \) | head -n 1)
+          if [ -n "$ARC_FILE" ]; then
+            echo "Arxiv topildi: $ARC_FILE"
+            if ! unzip -o "$ARC_FILE" 2>/dev/null; then
+              sudo apt-get update -qq && (sudo apt-get install -y -qq unrar || sudo apt-get install -y -qq p7zip-full p7zip-rar)
+              unrar x -o+ "$ARC_FILE" || 7z x -y "$ARC_FILE"
+            fi
           fi
-          SETTINGS=$(find . -maxdepth 4 -name "settings.gradle" | head -n 1)
-          if [ -z "$SETTINGS" ] || [ ! -d "$(dirname "$SETTINGS")/app" ]; then
-            echo "XATO: app papkasi yoki JarvisCallAndroid.zip topilmadi!"
-            ls -la
+
+          APP_GRADLE=$(find . -maxdepth 5 -path "*/app/build.gradle" | head -n 1)
+          if [ -z "$APP_GRADLE" ]; then
+            echo "XATO: app/build.gradle topilmadi!"
+            find . -maxdepth 3
             exit 1
           fi
-          PROJ_DIR=$(dirname "$SETTINGS")
+
+          PROJ_DIR=$(dirname "$(dirname "$APP_GRADLE")")
+          echo "Loyiha papkasi: $PROJ_DIR"
+          for f in settings.gradle build.gradle gradle.properties; do
+            if [ ! -f "$PROJ_DIR/$f" ] && [ -f "$f" ]; then
+              cp "$f" "$PROJ_DIR/$f"
+            fi
+          done
+
           cd "$PROJ_DIR"
           gradle assembleDebug --no-daemon
           cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/JARVIS-app.apk"
