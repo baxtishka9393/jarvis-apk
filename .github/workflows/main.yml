@@ -50,6 +50,8 @@ jobs:
             fi
           done
 
+          python3 -c 'import pathlib; b=chr(92); [p.write_text(p.read_text(encoding="utf-8").replace("rate=("+b+"d+)", "rate=("+b+b+"d+)"), encoding="utf-8") for p in pathlib.Path(".").rglob("VoiceEngine.kt")]'
+
           cd "$PROJ_DIR"
           gradle assembleDebug --no-daemon
           cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/JARVIS-app.apk"
