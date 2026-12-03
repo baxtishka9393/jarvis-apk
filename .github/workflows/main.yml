@@ -1,0 +1,48 @@
+name: Build JARVIS APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Loyihani yuklab olish
+        uses: actions/checkout@v4
+
+      - name: Java 17 sozlash
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Gradle 8.7 sozlash
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: APK yig'ish (Debug)
+        run: |
+          ZIP_FILE=$(find . -maxdepth 2 -name "*.zip" | head -n 1)
+          if [ -n "$ZIP_FILE" ]; then
+            unzip -o "$ZIP_FILE"
+          fi
+          SETTINGS=$(find . -maxdepth 4 -name "settings.gradle" | head -n 1)
+          if [ -z "$SETTINGS" ] || [ ! -d "$(dirname "$SETTINGS")/app" ]; then
+            echo "XATO: app papkasi yoki JarvisCallAndroid.zip topilmadi!"
+            ls -la
+            exit 1
+          fi
+          PROJ_DIR=$(dirname "$SETTINGS")
+          cd "$PROJ_DIR"
+          gradle assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/JARVIS-app.apk"
+
+      - name: Tayyor APK faylni yuklash
+        uses: actions/upload-artifact@v4
+        with:
+          name: JARVIS-Android-APK
+          path: JARVIS-app.apk
